@@ -76,4 +76,34 @@ INSERT INTO customers (name, mobile, address, credit_balance) VALUES
 
 -- Sample Website Inquiries
 INSERT INTO prescription_inquiries (customer_name, mobile, selected_medicines_json, note, status) VALUES
-('Snehal Kulkarni', '9823456789', '[{"name":"Dolo 650 (Paracetamol)","category":"Prescription & OTC Medicines"},{"name":"Electral ORS Powder","category":"Energy & Rehydration"}]', '2 strips Dolo and 3 Electral packs', 'PENDING');
+('Snehal Kulkarni', '9823456789', '[{"name":"Dolo 650 (Paracetamol)","category":"Prescription & OTC Medicines"},{"name":"Electral ORS Powder","category":"Energy & Rehydration"}]', '2 strips Dolo and 3 Electral packs', 'PENDING'),
+('Amol Pawar', '9850123456', '[{"name":"Gas-O-Fast (Jeera / Lemon)","category":"Digestion & Acidity Care"},{"name":"Pan-D Capsule","category":"Digestion & Acidity Care"}]', 'Will pick up at 7 PM', 'READY');
+
+-- Sample Purchases (for Today & Yesterday)
+INSERT INTO purchases (invoice_no, supplier_id, purchase_date, subtotal, gst_total, discount, grand_total, payment_mode, paid_amount, due_amount, notes, created_by) VALUES
+('MPD-2026-101', 1, CURDATE(), 1250.00, 150.00, 0.00, 1400.00, 'UPI', 1400.00, 0.00, 'Weekly restock', 1),
+('BMA-2026-084', 2, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 850.00, 102.00, 22.00, 930.00, 'Cash', 930.00, 0.00, 'ORS & First Aid', 1);
+
+INSERT INTO purchase_items (purchase_id, medicine_id, batch_no, expiry_date, qty, free_qty, purchase_rate, mrp, gst_percent, line_total) VALUES
+(1, 1, 'DL2401', DATE_ADD(CURDATE(), INTERVAL 365 DAY), 50, 5, 22.00, 33.75, 12.00, 1232.00),
+(2, 8, 'EL2408', DATE_ADD(CURDATE(), INTERVAL 300 DAY), 50, 0, 14.50, 22.00, 12.00, 812.00);
+
+-- Sample Sales Invoices (Today's POS Demo Data)
+INSERT INTO sales_invoices (bill_no, customer_id, customer_name, customer_mobile, bill_date, subtotal, discount, gst_total, grand_total, payment_mode, paid_amount, due_amount, status, created_by) VALUES
+('SSM-100101', 1, 'Rahul Deshmukh', '9822334455', NOW(), 96.43, 0.00, 11.57, 108.00, 'UPI', 108.00, 0.00, 'COMPLETED', 1),
+('SSM-100102', 2, 'Sunita Mane', '9766112233', NOW(), 312.50, 0.00, 37.50, 350.00, 'Credit', 0.00, 350.00, 'COMPLETED', 2),
+('SSM-100103', NULL, 'Walk-in Customer', NULL, NOW(), 71.43, 0.00, 8.57, 80.00, 'Cash', 80.00, 0.00, 'COMPLETED', 2);
+
+INSERT INTO sales_items (invoice_id, medicine_id, batch_id, batch_no, qty, mrp, selling_rate, gst_percent, line_total) VALUES
+(1, 1, 1, 'DL2401', 2, 33.75, 32.00, 12.00, 64.00),
+(1, 8, 9, 'EL2408', 2, 22.00, 22.00, 12.00, 44.00),
+(2, 6, 7, 'PD2403', 1, 199.00, 185.00, 12.00, 185.00),
+(2, 12, 13, 'GW2407', 2, 68.00, 65.00, 12.00, 130.00),
+(3, 2, 3, 'CR2405', 4, 20.50, 20.00, 12.00, 80.00);
+
+-- Sample Daybook Entries (Matching Sales, Purchases & Shop Expenses)
+INSERT INTO daybook_entries (entry_date, type, category, description, payment_mode, amount, reference_id, created_by) VALUES
+(CURDATE(), 'INCOME', 'Medicine Sale', 'POS Bill SSM-100101 (Rahul Deshmukh)', 'UPI', 108.00, 'SSM-100101', 1),
+(CURDATE(), 'INCOME', 'Medicine Sale', 'POS Bill SSM-100103 (Walk-in Customer)', 'Cash', 80.00, 'SSM-100103', 2),
+(CURDATE(), 'EXPENSE', 'Stock Purchase', 'Purchase Invoice MPD-2026-101', 'UPI', 1400.00, 'MPD-2026-101', 1),
+(CURDATE(), 'EXPENSE', 'Shop Expense', 'Daily shop cleaning & utilities', 'Cash', 150.00, NULL, 1);

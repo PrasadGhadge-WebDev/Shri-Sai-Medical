@@ -45,6 +45,9 @@ DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=your_mysql_password
 DB_NAME=shri_sai_medical
+# For MySQL TLS, set DB_SSL=true and DB_SSL_CA to the trusted CA certificate.
+# For local development with a self-signed MySQL certificate, DB_SSL=true and
+# DB_SSL_REJECT_UNAUTHORIZED=false can be used instead.
 
 JWT_SECRET=shri_sai_medical_baramati_secret_key_change_me
 JWT_EXPIRES_IN=12h

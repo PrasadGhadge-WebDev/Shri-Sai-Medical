@@ -308,15 +308,6 @@ export const QUICK_ORDER_ACTIONS = [
     badge: 'Fastest',
   },
   {
-    id: 'quick-prescription',
-    title: 'Upload Prescription',
-    subtitle: 'Preview & share doctor Rx photo',
-    actionType: 'scroll',
-    target: '#prescription-card',
-    iconName: 'FileText',
-    badge: 'Easy Rx',
-  },
-  {
     id: 'quick-call',
     title: 'Order on Call',
     subtitle: `Speak with pharmacist: ${STORE_CONFIG.contact.displayPhone}`,

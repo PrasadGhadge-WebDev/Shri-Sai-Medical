@@ -29,7 +29,7 @@ export function buildTelUrl() {
  * @param {{ fullName: string, mobile: string, selectedMedicines: Array }} values
  * @returns {{ isValid: boolean, errors: { fullName?: string, mobile?: string, medicines?: string } }}
  */
-export function validateInquiryForm(values) {
+export function validateInquiryForm(values, prescriptionAttached = false) {
   const errors = {};
   const trimmedName = values.fullName.trim();
   const trimmedMobile = values.mobile.trim();
@@ -53,8 +53,8 @@ export function validateInquiryForm(values) {
     errors.mobile = 'Please enter a valid 10-digit numeric mobile number.';
   }
 
-  if (medicines.length === 0) {
-    errors.medicines = 'Please select or add at least one medicine or item.';
+  if (medicines.length === 0 && !prescriptionAttached) {
+    errors.medicines = 'Please select at least one medicine or attach a prescription photo.';
   }
 
   return {
@@ -85,7 +85,7 @@ export function formatInquiryWhatsAppMessage({
     `*Mobile Number:* ${mobile.trim()}`,
     '',
     '*Medicines / Items:*',
-    ...medicineLines,
+    ...(medicineLines.length > 0 ? medicineLines : ['Prescription photo attached']),
   ];
 
   if (extraNote.trim()) {

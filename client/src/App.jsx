@@ -41,6 +41,7 @@ export default function App() {
                 <Route path="inquiries" element={<InquiriesPage />} />
                 <Route path="daybook" element={<DaybookPage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
               </Route>
             </Route>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Save, UserPlus, KeyRound, Loader2 } from 'lucide-react';
+import { Save, UserPlus, KeyRound, Loader2, Download } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -20,6 +20,7 @@ export default function SettingsPage() {
   });
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
 
   const [newStaff, setNewStaff] = useState({
     name: '',
@@ -100,6 +101,26 @@ export default function SettingsPage() {
       setPwForm({ currentPassword: '', newPassword: '' });
     } catch (err) {
       showToast(err.response?.data?.message || 'Failed to update password.', 'error');
+    }
+  };
+
+  const handleDownloadBackup = async () => {
+    setDownloadingBackup(true);
+    try {
+      const response = await api.get('/settings/backup', { responseType: 'blob' });
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `shri-sai-medical-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Database backup downloaded.');
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to download database backup.', 'error');
+    } finally {
+      setDownloadingBackup(false);
     }
   };
 
@@ -319,6 +340,26 @@ export default function SettingsPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {isAdmin && (
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-base font-bold text-[#0F172A]">Database Backup</h2>
+            <p className="mt-1 text-sm text-[#475569]">
+              Download all application tables as JSON. The file contains sensitive business and staff data; store it securely.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadBackup}
+            disabled={downloadingBackup}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0D9488] disabled:cursor-wait disabled:opacity-70"
+          >
+            {downloadingBackup ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            <span>{downloadingBackup ? 'Preparing Backup...' : 'Download Database Backup (JSON)'}</span>
+          </button>
+        </section>
       )}
     </div>
   );

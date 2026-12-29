@@ -29,6 +29,9 @@ export default function QuickInquirySection({ quickAddedItem }) {
   });
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [whatsappHref, setWhatsappHref] = useState('');
   const [prescriptionPhoto, setPrescriptionPhoto] = useState(null);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const fileInputRef = useRef(null);
@@ -48,7 +51,7 @@ export default function QuickInquirySection({ quickAddedItem }) {
             id: `trend-${quickAddedItem.id}-${Date.now()}`,
             name: quickAddedItem.name,
             category: quickAddedItem.category || 'Daily Essential',
-            isCustom: false,
+            isCustom: Boolean(quickAddedItem.isCustom),
           },
         ],
       };
@@ -69,6 +72,17 @@ export default function QuickInquirySection({ quickAddedItem }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      e.target.value = '';
+      setSubmitError('Choose a JPG, PNG, or WEBP image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      e.target.value = '';
+      setSubmitError('Prescription images must be 5 MB or smaller.');
+      return;
+    }
+
     if (prescriptionPhoto?.previewUrl) {
       URL.revokeObjectURL(prescriptionPhoto.previewUrl);
     }
@@ -78,6 +92,9 @@ export default function QuickInquirySection({ quickAddedItem }) {
       fileName: file.name,
       previewUrl: URL.createObjectURL(file),
     });
+    setErrors((prev) => ({ ...prev, medicines: undefined }));
+    setSubmitError('');
+    setSubmitted(false);
   };
 
   const handleRemovePhoto = () => {
@@ -85,6 +102,8 @@ export default function QuickInquirySection({ quickAddedItem }) {
       URL.revokeObjectURL(prescriptionPhoto.previewUrl);
     }
     setPrescriptionPhoto(null);
+    setSubmitError('');
+    setSubmitted(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -124,7 +143,7 @@ export default function QuickInquirySection({ quickAddedItem }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const validation = validateInquiryForm(formData);
+    const validation = validateInquiryForm(formData, Boolean(prescriptionPhoto));
 
     if (!validation.isValid) {
       setErrors(validation.errors);
@@ -133,9 +152,10 @@ export default function QuickInquirySection({ quickAddedItem }) {
     }
 
     setErrors({});
-    setSubmitted(true);
+    setSubmitError('');
+    setWhatsappHref('');
+    setIsSubmitting(true);
 
-    // Save inquiry + optional prescription photo to Phase 2 backend if available
     try {
       const payload = new FormData();
       payload.append('customerName', formData.fullName.trim());
@@ -146,13 +166,18 @@ export default function QuickInquirySection({ quickAddedItem }) {
         payload.append('prescriptionPhoto', prescriptionPhoto.file);
       }
       await api.post('/public/inquiries', payload);
-    } catch {
-      // Public WhatsApp flow still works even if backend is offline
+      const message = formatInquiryWhatsAppMessage(formData);
+      const nextWhatsappHref = buildWhatsAppUrl(message);
+      setWhatsappHref(nextWhatsappHref);
+      setSubmitted(true);
+      window.open(nextWhatsappHref, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      setSubmitError(
+        err.response?.data?.message || 'We could not save your inquiry. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const message = formatInquiryWhatsAppMessage(formData);
-    const whatsappUrl = buildWhatsAppUrl(message);
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 
   const buildPrescriptionWhatsAppMessage = () => {
@@ -325,7 +350,7 @@ export default function QuickInquirySection({ quickAddedItem }) {
                     ref={fileInputRef}
                     id="prescription-photo-input"
                     type="file"
-                    accept="image/*"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                     onChange={handlePhotoChange}
                     className="sr-only"
                   />
@@ -396,13 +421,26 @@ export default function QuickInquirySection({ quickAddedItem }) {
               )}
             </div>
 
+            {submitError && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-[#DC2626]">
+                {submitError}
+              </div>
+            )}
+
             {submitted && (
               <div className="flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-medium text-[#0F766E]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>
-                  WhatsApp opened with your inquiry for {STORE_CONFIG.businessName}. If it
-                  did not open automatically, please allow pop-ups and try again.
-                </span>
+                <span>Your inquiry was saved. Continue to WhatsApp if it did not open.</span>
+                {whatsappHref && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 underline underline-offset-2"
+                  >
+                    Open WhatsApp
+                  </a>
+                )}
               </div>
             )}
 
@@ -413,10 +451,11 @@ export default function QuickInquirySection({ quickAddedItem }) {
               </p>
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#0D9488] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#0D9488] focus:ring-offset-2 sm:w-auto"
+                disabled={isSubmitting}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#0D9488] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#0D9488] focus:ring-offset-2 disabled:cursor-wait disabled:opacity-70 sm:w-auto"
               >
                 <MessageCircle className="h-4 w-4" />
-                <span>Send Inquiry on WhatsApp</span>
+                <span>{isSubmitting ? 'Saving Inquiry...' : 'Send Inquiry on WhatsApp'}</span>
                 <Send className="h-3.5 w-3.5" />
               </button>
             </div>

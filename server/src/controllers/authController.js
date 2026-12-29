@@ -7,12 +7,12 @@ export async function login(req, res, next) {
   try {
     const { username, password } = req.body;
     if (!username || !password) {
-      return res.status(400).json({ message: 'Username and password are required.' });
+      return res.status(400).json({ message: 'Username or mobile and password are required.' });
     }
 
     const [rows] = await pool.query(
-      'SELECT id, name, username, mobile, password_hash, role, is_active FROM users WHERE username = ? LIMIT 1',
-      [username.trim()]
+      'SELECT id, name, username, mobile, password_hash, role, is_active FROM users WHERE username = ? OR mobile = ? LIMIT 1',
+      [username.trim(), username.trim()]
     );
 
     if (rows.length === 0) {

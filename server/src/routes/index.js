@@ -49,6 +49,7 @@ import {
 } from '../controllers/daybookController.js';
 import {
   getStoreSettings,
+  downloadDatabaseBackup,
   updateStoreSettings,
   listStaffUsers,
   createStaffUser,
@@ -117,6 +118,7 @@ router.post('/daybook', createManualDaybookEntry);
 
 // Settings & Staff (Admin only for staff management & store profile updates)
 router.get('/settings/store', getStoreSettings);
+router.get('/settings/backup', requireRole('ADMIN'), downloadDatabaseBackup);
 router.put('/settings/store', requireRole('ADMIN'), updateStoreSettings);
 router.get('/settings/staff', requireRole('ADMIN'), listStaffUsers);
 router.post('/settings/staff', requireRole('ADMIN'), createStaffUser);

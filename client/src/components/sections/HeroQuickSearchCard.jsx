@@ -76,6 +76,8 @@ export default function HeroQuickSearchCard({ onSelectMedicine }) {
         <div ref={containerRef} className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#0F766E]" />
           <input
+            id="hero-medicine-search"
+            name="heroMedicineSearch"
             type="text"
             role="combobox"
             aria-expanded={isOpen}

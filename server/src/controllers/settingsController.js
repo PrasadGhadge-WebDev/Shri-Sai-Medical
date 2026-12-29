@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { pool } from '../config/db.js';
+import { env } from '../config/env.js';
 import { isValidMobile10, isValidNameNoDigits } from '../utils/validators.js';
 
 export async function getStoreSettings(_req, res, next) {
@@ -8,6 +9,33 @@ export async function getStoreSettings(_req, res, next) {
     return res.json(rows[0] || {});
   } catch (err) {
     return next(err);
+  }
+}
+
+export async function downloadDatabaseBackup(_req, res, next) {
+  const connection = await pool.getConnection();
+  try {
+    const [tableRows] = await connection.query('SHOW TABLES');
+    const tableNames = tableRows.map((row) => Object.values(row)[0]);
+    const tables = {};
+
+    for (const tableName of tableNames) {
+      const [rows] = await connection.query('SELECT * FROM ??', [tableName]);
+      tables[tableName] = rows;
+    }
+
+    const backup = {
+      database: env.db.database,
+      exportedAt: new Date().toISOString(),
+      tables,
+    };
+    const date = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Disposition', `attachment; filename="shri-sai-medical-backup-${date}.json"`);
+    return res.json(backup);
+  } catch (err) {
+    return next(err);
+  } finally {
+    connection.release();
   }
 }
 

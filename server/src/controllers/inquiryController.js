@@ -17,15 +17,14 @@ export async function submitPublicInquiry(req, res, next) {
       parsedMedicines =
         typeof selectedMedicines === 'string' ? JSON.parse(selectedMedicines) : selectedMedicines;
     } catch {
-      parsedMedicines = [];
+      return res.status(400).json({ message: 'Medicine selection is invalid.' });
     }
 
     const imagePath = req.file ? `/uploads/prescriptions/${req.file.filename}` : null;
 
     if (
       (!Array.isArray(parsedMedicines) || parsedMedicines.length === 0) &&
-      !imagePath &&
-      !note.trim()
+      !imagePath
     ) {
       return res.status(400).json({
         message: 'Please select at least one medicine or attach a prescription photo.',
